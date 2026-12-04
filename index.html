@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f3e9e" id="themeColor">
+<title>Campus Lost &amp; Found</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== DESIGN TOKENS: change these to restyle the whole app ===== */
+  :root {
+    --primary: #2f3e9e;
+    --lost: #d9482b;
+    --found: #12877a;
+    --bg: #f2f4f9;
+    --card: #ffffff;
+    --soft: #e6e9f2;
+    --line: #d8dce8;
+    --text: #172033;
+    --muted: #5d6578;
+    --radius: 14px;
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "DM Sans", system-ui, sans-serif;
+  }
+  body.dark {
+    --bg: #12141c; --card: #1c1f2b; --soft: #272b3a; --line: #333850;
+    --text: #eef0f7; --muted: #9aa2b8;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--body); font-size: 16px; line-height: 1.45;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+  /* ===== Top bar ===== */
+  .top {
+    position: sticky; top: 0; z-index: 20; background: var(--primary); color: #fff;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
+  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand { font-family: var(--display); font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -.2px; }
+  .brand small { display: block; font-family: var(--body); font-weight: 400; font-size: 13px; opacity: .85; letter-spacing: 0; }
+  .icon-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16);
+    color: #fff; display: grid; place-items: center;
+  }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .search { position: relative; margin-top: 10px; }
+  .search input {
+    width: 100%; height: 46px; border-radius: 12px; border: 0; padding: 0 14px 0 42px;
+    background: #fff; color: #172033; font-size: 16px;
+  }
+  .search svg { position: absolute; left: 12px; top: 12px; width: 22px; height: 22px; color: #6b7390; }
+  .swatches { display: none; gap: 12px; margin-top: 10px; align-items: center; font-size: 14px; }
+  .swatches.show { display: flex; }
+  .sw { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; padding: 0; }
+
+  /* ===== Filters ===== */
+  .wrap { max-width: 720px; margin: 0 auto; padding: 14px 16px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--soft); border-radius: 12px; padding: 4px; }
+  .seg button { border: 0; background: transparent; height: 42px; border-radius: 9px; font-weight: 700; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 4px #0002; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); white-space: nowrap;
+  }
+  .chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  /* ===== Stats ===== */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: var(--card); border-radius: var(--radius); padding: 10px 6px; text-align: center; border: 1px solid var(--line); }
+  .stat b { display: block; font-family: var(--display); font-size: 26px; line-height: 1.1; }
+  .stat span { font-size: 13px; color: var(--muted); }
+  .stat.lost b { color: var(--lost); } .stat.found b { color: var(--found); }
+
+  /* ===== List of items ===== */
+  .list { display: grid; gap: 10px; margin-top: 14px; }
+  .item {
+    display: grid; grid-template-columns: 92px 1fr; gap: 12px; text-align: left; width: 100%;
+    background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--lost);
+    border-radius: var(--radius); padding: 10px; min-height: 112px;
+  }
+  .item.Found { border-left-color: var(--found); }
+  .item.done { opacity: .55; }
+  .thumb { position: relative; width: 92px; height: 92px; border-radius: 10px; overflow: hidden; background: var(--soft); display: grid; place-items: center; font-size: 34px; }
+  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .meta { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .badges { display: flex; gap: 6px; align-items: center; }
+  .badge { font-size: 12px; font-weight: 700; color: #fff; padding: 2px 9px; border-radius: 10px; background: var(--lost); }
+  .badge.Found { background: var(--found); }
+  .badge.gray { background: #6b7280; }
+  .when { font-size: 12px; color: var(--muted); margin-left: auto; }
+  .name { font-family: var(--display); font-size: 18px; font-weight: 600; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item.done .name { text-decoration: line-through; }
+  .where { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .state { text-align: center; padding: 40px 16px; color: var(--muted); }
+  .state b { display: block; color: var(--text); font-family: var(--display); font-size: 20px; margin-bottom: 6px; }
+  .skel { height: 112px; border-radius: var(--radius); background: linear-gradient(90deg, var(--soft) 25%, var(--card) 50%, var(--soft) 75%); background-size: 200% 100%; animation: sh 1.3s infinite; }
+  @keyframes sh { to { background-position: -200% 0; } }
+
+  /* ===== Buttons ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+    height: 48px; padding: 0 18px; border-radius: 12px; border: 0; font-weight: 700; background: var(--primary); color: #fff;
+  }
+  .btn.ghost { background: var(--soft); color: var(--text); }
+  .btn.wa { background: #1fa855; }
+  .btn.block { width: 100%; }
+  .btn[disabled] { opacity: .6; }
+  .fab {
+    position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 15;
+    height: 56px; padding: 0 22px 0 18px; border-radius: 28px; box-shadow: 0 6px 18px #0004;
+  }
+  .fab svg { width: 24px; height: 24px; }
+
+  /* ===== Bottom sheets (slide up like a native app) ===== */
+  .scrim { position: fixed; inset: 0; background: #0009; z-index: 30; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--card); color: var(--text);
+    border-radius: 22px 22px 0 0; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px 18px calc(20px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .28s ease;
+    max-width: 560px; margin: 0 auto;
+  }
+  .sheet.open { transform: none; }
+  .grab { width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 12px; }
+  .sheet h2 { font-family: var(--display); font-size: 24px; margin: 0 0 12px; }
+  label { display: block; font-weight: 700; font-size: 14px; margin: 14px 0 6px; }
+  .field { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); padding: 0 12px; font-size: 16px; }
+  textarea.field { height: 84px; padding: 10px 12px; resize: none; }
+  .type-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .type-pick button { height: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); font-weight: 700; }
+  .type-pick button[aria-pressed="true"].L { border-color: var(--lost); background: var(--lost); color: #fff; }
+  .type-pick button[aria-pressed="true"].F { border-color: var(--found); background: var(--found); color: #fff; }
+  .photo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #preview { display: none; width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin-top: 10px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .detail-img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 14px; margin-bottom: 12px; }
+  .detail-actions { display: grid; gap: 8px; margin-top: 16px; }
+  .detail-actions .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .info { margin: 8px 0; }
+  .info span { color: var(--muted); font-size: 13px; display: block; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    background: #172033; color: #fff; padding: 12px 20px; border-radius: 24px; z-index: 50; opacity: 0;
+    pointer-events: none; transition: .25s; max-width: 90vw; text-align: center; font-size: 15px;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (min-width: 720px) {
+    .sheet { bottom: 24px; border-radius: 22px; }
+    .list { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-row">
+    <h1 class="brand">Campus Lost &amp; Found<small>Post it. Share it. Get it back.</small></h1>
+    <div style="display:flex;gap:8px">
+      <button class="icon-btn" id="paletteBtn" aria-label="Choose colour">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a2 2 0 0 1 0-4h1a2 2 0 0 0 2-2"/></svg>
+      </button>
+      <button class="icon-btn" id="darkBtn" aria-label="Switch dark mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="swatches" id="swatches"><span>Colour</span></div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="search" type="search" placeholder="Search item or place" aria-label="Search items">
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="seg" id="seg" role="group" aria-label="Show">
+    <button data-v="All" aria-pressed="true">All</button>
+    <button data-v="Lost" aria-pressed="false">Lost</button>
+    <button data-v="Found" aria-pressed="false">Found</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Item type"></div>
+  <div class="stats" id="stats"></div>
+  <div class="list" id="list" aria-live="polite"></div>
+</main>
+
+<button class="btn fab" id="fab">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  Post item
+</button>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Post form sheet -->
+<section class="sheet" id="postSheet" role="dialog" aria-label="Post an item" aria-hidden="true">
+  <div class="grab"></div>
+  <h2>Post an item</h2>
+
+  <label>What happened?</label>
+  <div class="type-pick" id="typePick">
+    <button type="button" class="L" data-v="Lost" aria-pressed="true">I lost something</button>
+    <button type="button" class="F" data-v="Found" aria-pressed="false">I found something</button>
+  </div>
+
+  <label for="name">Item name</label>
+  <input class="field" id="name" maxlength="80" placeholder="Blue boAt earbuds" autocomplete="off">
+
+  <label for="tag">Item type</label>
+  <select class="field" id="tag"></select>
+
+  <label for="location">Where?</label>
+  <input class="field" id="location" maxlength="80" placeholder="Library, 2nd floor" autocomplete="off">
+
+  <label for="description">Details (optional)</label>
+  <textarea class="field" id="description" maxlength="300" placeholder="Colour, brand, marks, anything that helps"></textarea>
+
+  <label for="contact">Your phone number or Instagram</label>
+  <input class="field" id="contact" maxlength="80" placeholder="98XXXXXXXX" inputmode="text" autocomplete="tel">
+  <p class="hint">Only share contact details you are happy for other students to see.</p>
+
+  <label>Photo (optional)</label>
+  <div class="photo-row">
+    <button type="button" class="btn ghost" id="camBtn">Take photo</button>
+    <button type="button" class="btn ghost" id="galBtn">From gallery</button>
+  </div>
+  <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+  <input type="file" id="galInput" accept="image/*" hidden>
+  <img id="preview" alt="Selected photo preview">
+
+  <div style="display:grid;gap:8px;margin-top:20px">
+    <button class="btn block" id="submit">Post item</button>
+    <button class="btn ghost block" id="cancel">Cancel</button>
+  </div>
+</section>
+
+<!-- Detail sheet -->
+<section class="sheet" id="detailSheet" role="dialog" aria-label="Item details" aria-hidden="true">
+  <div class="grab"></div>
+  <div id="detailBody"></div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script>
+const API = "https://fscszi330k.execute-api.ap-southeast-2.amazonaws.com/";   // no slash at the end
+
+const TAGS = {"Electronics":"📱","ID & cards":"🪪","Keys":"🔑","Books":"📚","Bags":"🎒","Clothes":"👕","Other":"📦"};
+const COLOURS = ["#2f3e9e","#0b72b9","#c2185b","#12877a","#e0702a","#37474f"];
+
+let items = [], type = "All", tag = "All", query = "", postType = "Lost", photoFile = null;
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function timeAgo(ts){
+  const m = Math.floor((Date.now()/1000 - ts)/60);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  if (m < 1440) return Math.floor(m/60) + " hr ago";
+  return Math.floor(m/1440) + " d ago";
+}
+
+/* ===== Theme ===== */
+function setColour(c){
+  document.documentElement.style.setProperty("--primary", c);
+  $("themeColor").setAttribute("content", c);
+  store.set("colour", c);
+}
+function setDark(on){
+  document.body.classList.toggle("dark", on);
+  store.set("dark", on ? "1" : "0");
+}
+$("swatches").insertAdjacentHTML("beforeend", COLOURS.map(c =>
+  `<button class="sw" style="background:${c}" data-c="${c}" aria-label="Colour ${c}"></button>`).join(""));
+$("swatches").onclick = e => { const c = e.target.dataset.c; if (c) setColour(c); };
+$("paletteBtn").onclick = () => $("swatches").classList.toggle("show");
+$("darkBtn").onclick = () => setDark(!document.body.classList.contains("dark"));
+if (store.get("colour")) setColour(store.get("colour"));
+const savedDark = store.get("dark");
+setDark(savedDark ? savedDark === "1" : window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+/* ===== Filters ===== */
+$("seg").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  type = b.dataset.v;
+  [...$("seg").children].forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+};
+$("chips").innerHTML = ["All", ...Object.keys(TAGS)].map(t =>
+  `<button class="chip" data-t="${esc(t)}" aria-pressed="${t === "All"}">${t === "All" ? "All items" : TAGS[t] + " " + t}</button>`).join("");
+$("chips").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  tag = b.dataset.t;
+  [...$("chips").children].forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+};
+$("search").oninput = e => { query = e.target.value.toLowerCase(); render(); };
+$("tag").innerHTML = Object.keys(TAGS).map(t => `<option value="${esc(t)}">${TAGS[t]} ${t}</option>`).join("");
+
+/* ===== Data ===== */
+async function load(skeleton){
+  if (API.includes("PASTE_YOUR")) {
+    $("list").innerHTML = `<div class="state"><b>One last step</b>Open index.html and paste your API Gateway Invoke URL into the API line near the bottom.</div>`;
+    return;
+  }
+  if (skeleton) $("list").innerHTML = '<div class="skel"></div>'.repeat(4);
+  try {
+    const res = await fetch(API + "/items");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    items = await res.json();
+    render();
+  } catch (err) {
+    console.error(err);
+    if (skeleton || !items.length) {
+      $("list").innerHTML = `<div class="state"><b>Could not load items</b>Check your internet connection and try again.<br><br><button class="btn" id="retry">Try again</button></div>`;
+      $("retry").onclick = () => load(true);
+    }
+  }
+}
+
+function render(){
+  const open = items.filter(i => i.status !== "Claimed");
+  $("stats").innerHTML = `
+    <div class="stat lost"><b>${open.filter(i => i.category === "Lost").length}</b><span>Lost</span></div>
+    <div class="stat found"><b>${open.filter(i => i.category === "Found").length}</b><span>Found</span></div>
+    <div class="stat"><b>${items.length - open.length}</b><span>Claimed</span></div>`;
+
+  const list = items
+    .filter(i => (type === "All" || i.category === type) && (tag === "All" || i.tag === tag) &&
+      ((i.name || "") + " " + (i.location || "") + " " + (i.description || "")).toLowerCase().includes(query))
+    .sort((a, b) => (a.status === "Claimed") - (b.status === "Claimed") || b.created - a.created);
+
+  $("list").innerHTML = list.length ? list.map(i => `
+    <button class="item ${esc(i.category)} ${i.status === "Claimed" ? "done" : ""}" data-id="${esc(i.item_id)}">
+      <div class="thumb">${TAGS[i.tag] || "📦"}${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
+      <div class="meta">
+        <div class="badges">
+          <span class="badge ${esc(i.category)}">${esc(i.category)}</span>
+          ${i.status === "Claimed" ? '<span class="badge gray">Claimed</span>' : ""}
+          <span class="when">${timeAgo(i.created)}</span>
+        </div>
+        <p class="name">${esc(i.name)}</p>
+        <span class="where">📍 ${esc(i.location)}</span>
+      </div>
+    </button>`).join("")
+    : `<div class="state"><b>Nothing here yet</b>${items.length ? "Try a different search or filter." : "Be the first to post a lost or found item."}</div>`;
+}
+$("list").onclick = e => { const b = e.target.closest(".item"); if (b) openDetail(b.dataset.id); };
+
+/* ===== Sheets ===== */
+function openSheet(id){
+  closeSheets();
+  $(id).classList.add("open"); $(id).setAttribute("aria-hidden", "false");
+  $("scrim").classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+function closeSheets(){
+  document.querySelectorAll(".sheet").forEach(s => { s.classList.remove("open"); s.setAttribute("aria-hidden", "true"); });
+  $("scrim").classList.remove("show");
+  document.body.style.overflow = "";
+}
+$("scrim").onclick = closeSheets;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets(); });
+
+/* ===== Item detail ===== */
+function contactButtons(contact){
+  const digits = (contact || "").replace(/\D/g, "");
+  if (digits.length >= 10) {
+    const p = digits.slice(-10);
+    return `<div class="row">
+      <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/91${p}?text=${encodeURIComponent("Hi, I saw your post on Campus Lost & Found.")}">WhatsApp</a>
+      <a class="btn ghost" href="tel:+91${p}">Call</a></div>`;
+  }
+  if (/@/.test(contact) && /\./.test(contact) && !/^@/.test(contact))
+    return `<a class="btn block" href="mailto:${esc(contact)}">Send email</a>`;
+  return "";
+}
+function openDetail(id){
+  const i = items.find(x => x.item_id === id); if (!i) return;
+  const txt = `${i.category}: ${i.name} at ${i.location}. Contact: ${i.contact}`;
+  $("detailBody").innerHTML = `
+    ${i.image ? `<img class="detail-img" src="${esc(i.image)}" alt="Photo of ${esc(i.name)}" onerror="this.remove()">` : ""}
+    <div class="badges"><span class="badge ${esc(i.category)}">${esc(i.category)}</span>
+      ${i.status === "Claimed" ? '<span class="badge gray">Claimed</span>' : ""}
+      <span class="when">${timeAgo(i.created)}</span></div>
+    <h2 style="margin-top:8px">${esc(i.name)}</h2>
+    <div class="info"><span>Place</span>📍 ${esc(i.location)}</div>
+    ${i.description ? `<div class="info"><span>Details</span>${esc(i.description)}</div>` : ""}
+    <div class="info"><span>Contact</span>${esc(i.contact)}</div>
+    <div class="detail-actions">
+      ${i.status !== "Claimed" ? contactButtons(i.contact) : ""}
+      <div class="row">
+        <button class="btn ghost" id="shareBtn">Share</button>
+        ${i.status !== "Claimed" ? `<button class="btn ghost" id="claimBtn">Mark as claimed</button>` : `<button class="btn ghost" id="closeBtn">Close</button>`}
+      </div>
+    </div>`;
+  $("shareBtn").onclick = async () => {
+    if (navigator.share) { try { await navigator.share({ title: "Campus Lost & Found", text: txt }); } catch(e){} }
+    else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+  };
+  if ($("claimBtn")) $("claimBtn").onclick = () => claim(i.item_id);
+  if ($("closeBtn")) $("closeBtn").onclick = closeSheets;
+  openSheet("detailSheet");
+}
+async function claim(id){
+  if (!confirm("Mark this item as claimed?")) return;
+  try {
+    const res = await fetch(API + "/items/" + encodeURIComponent(id), { method: "PUT" });
+    if (!res.ok) throw new Error();
+    const it = items.find(x => x.item_id === id); if (it) it.status = "Claimed";
+    closeSheets(); render(); toast("Marked as claimed");
+  } catch(e){ toast("Could not update. Try again."); }
+}
+
+/* ===== Post form ===== */
+$("fab").onclick = () => {
+  if (store.get("contact") && !$("contact").value) $("contact").value = store.get("contact");
+  openSheet("postSheet");
+};
+$("cancel").onclick = closeSheets;
+$("typePick").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  postType = b.dataset.v;
+  [...$("typePick").children].forEach(x => x.setAttribute("aria-pressed", x === b));
+};
+$("camBtn").onclick = () => $("camInput").click();
+$("galBtn").onclick = () => $("galInput").click();
+function picked(e){
+  const f = e.target.files[0]; if (!f) return;
+  photoFile = f;
+  $("preview").src = URL.createObjectURL(f); $("preview").style.display = "block";
+}
+$("camInput").onchange = picked; $("galInput").onchange = picked;
+
+/* Shrink phone photos (3-10 MB) to about 150 KB before upload */
+async function compress(file, maxW = 1000, quality = 0.72){
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch(e){
+    bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); });
+  }
+  const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+  const s = Math.min(1, maxW / w);
+  const c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, "image/jpeg", quality));
+}
+
+$("submit").onclick = async () => {
+  const name = $("name").value.trim(), location = $("location").value.trim(), contact = $("contact").value.trim();
+  if (!name || !location || !contact) { toast("Please fill item name, place and contact"); return; }
+  const btn = $("submit"); btn.disabled = true; btn.textContent = "Posting...";
+  try {
+    let image = "";
+    if (photoFile) {
+      btn.textContent = "Uploading photo...";
+      const blob = await compress(photoFile);
+      const r = await (await fetch(API + "/upload-url", { method: "POST", body: JSON.stringify({ ext: "jpg", type: "image/jpeg" }) })).json();
+      const up = await fetch(r.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+      if (!up.ok) throw new Error("upload failed");
+      image = r.imageUrl;
+    }
+    btn.textContent = "Posting...";
+    const res = await fetch(API + "/items", { method: "POST", body: JSON.stringify({
+      name, location, contact, image, category: postType, tag: $("tag").value, description: $("description").value.trim() }) });
+    if (!res.ok) throw new Error("post failed");
+    store.set("contact", contact);
+    ["name", "location", "description"].forEach(id => $(id).value = "");
+    photoFile = null; $("camInput").value = ""; $("galInput").value = ""; $("preview").style.display = "none";
+    closeSheets(); toast("Posted. Share it on WhatsApp so it gets seen."); load(false);
+  } catch(err){
+    console.error(err); toast("Could not post. Check your connection and try again.");
+  }
+  btn.disabled = false; btn.textContent = "Post item";
+};
+
+load(true);
+setInterval(() => { if (!document.hidden) load(false); }, 30000);
+</script>
+</body>
+</html>
